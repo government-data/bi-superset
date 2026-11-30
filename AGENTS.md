@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for coding agents working in this repository
-(`government-data/bi-superset`, public). Adapted from `quality-sdk`'s
+(`government-data/superset`, public). Adapted from `quality-sdk`'s
 `AGENTS.md` on 2026-11-25: the same way of working, for this repo.
 
 ## What this is
