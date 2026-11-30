@@ -3,11 +3,14 @@
 # 0089). Its version is the module's one version source: a release tag is
 # `v` + this version.
 name: bi-superset
-version: 0.1.0
+version: 0.2.0
 
 # Superset reads the lake's gold layer only through Trino, as the person
 # (core decision 0089, point 3). The gold tables as a contract
-# (`quality-results`, its Open 7) come with the shipped dashboards.
+# (`quality-results`, its Open 7) come with the shipped dashboards. The
+# provider's endpoint reaches the .env as QD_CAP_SQL_QUERY_* (quality-sdk
+# agent 0.21.3; engine-trino 0.1.4 declares it), and superset-init makes
+# the Trino connection from it.
 requires:
   capabilities:
     - name: sql-query

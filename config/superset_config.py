@@ -204,6 +204,7 @@ if E("QD_GUEST_PUBLIC_KEY_FILE"):
 
 # --- The connection mutator: each statement with the person's own Trino token ---
 _TRINO = {}  # sha256(subject token) -> (Trino token, exp): this process's memory only
+_AUDIENCE = E("QD_TRINO_AUDIENCE") or "trino"  # the provider's token-audience
 _TOKEN_URL = []
 
 
@@ -230,11 +231,11 @@ def _trino_token(subject):
     if hit and hit[1] - 30 > time.time():
         return hit[0]
     if subject:
-        tok = _issue({"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange", "audience": "trino",
+        tok = _issue({"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange", "audience": _AUDIENCE,
                       "subject_token": subject,
                       "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"})
     else:
-        tok = _issue({"grant_type": "client_credentials", "audience": "trino"})
+        tok = _issue({"grant_type": "client_credentials", "audience": _AUDIENCE})
     with _LOCK:
         _TRINO[key] = tok
     return tok[0]
