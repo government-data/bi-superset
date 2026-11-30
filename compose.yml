@@ -13,9 +13,9 @@
 #
 # Three services (core decision 0089, point 6; no Celery, its Open 5):
 #
-# - `superset-init`, one shot: migrates the metadata database, `superset
-#   init`, the module's roles and superset-init's own user; `superset`
-#   starts only once it has completed.
+# - `superset-init`, one shot: migrates the metadata database, the Trino
+#   connection, `superset init`, the module's roles and superset-init's own
+#   user; `superset` starts only once it has completed.
 # - `superset`, the web service under /bi, reached by Traefik on the edge
 #   network as bi-superset-superset (module.yaml's route), and the core's
 #   PostgreSQL on the database network.
@@ -25,7 +25,12 @@
 # Secrets are the files the agent writes in QD_SECRETS_DIR (quality-sdk
 # decision 0009), owned by uid 1000 with mode 0400: the three services run
 # as uid 1000. The rest of the environment is the agent's .env: QD_OIDC_*,
-# QD_DB_* and QD_SECRETS_DIR.
+# QD_DB_*, QD_SECRETS_DIR, QD_MACHINE_DIR (the module's copy of the master's
+# machine certificate: its ca.crt verifies Trino) and QD_CAP_SQL_QUERY_*,
+# where the sql-query provider is (its URL, its host and the audience of its
+# tokens; quality-sdk decision 0009 as amended 2026-11-30, agent 0.21.3).
+# The provider's host is on the master: the core's Traefik passes its TLS
+# through on the host's 443, so it resolves to the host gateway.
 name: bi-superset
 
 networks:
@@ -74,10 +79,16 @@ x-superset: &superset
     QD_DB_CA_FILE: /run/secrets/db-ca
     QD_DB_SSLMODE: ${QD_DB_SSLMODE:-verify-full}
     QD_VALKEY_HOST: valkey
+    QD_TRINO_URL: ${QD_CAP_SQL_QUERY_URL:?the agent writes it (0.21.3) from the sql-query provider's endpoint}
+    QD_TRINO_AUDIENCE: ${QD_CAP_SQL_QUERY_AUDIENCE:-trino}
+    QD_TRINO_CA_FILE: /run/qd-node/ca.crt
+  extra_hosts:
+    - "${QD_CAP_SQL_QUERY_HOST:?}:host-gateway"
   volumes:
     # The web entry point's CA when its certificate is not publicly trusted
     # (QD_WEB_CA_FILE in .env); empty otherwise.
     - ${QD_WEB_CA_FILE:-/dev/null}:/run/qd/web-ca.crt:ro
+    - ${QD_MACHINE_DIR:?}:/run/qd-node:ro
 
 services:
   superset-init:
