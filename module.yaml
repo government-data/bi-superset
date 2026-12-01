@@ -37,6 +37,9 @@ menu:
   path:
     en: /bi/
     es: /bi/
+  # A file of this package, drawn by the core's menu (lucide, see
+  # icon-LICENSE.txt).
+  icon: icon.svg
   requires: bi-superset:Author
 
 oidc:
