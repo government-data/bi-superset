@@ -16,8 +16,10 @@ import time
 from urllib.parse import quote
 
 import requests
-from flask import g, has_request_context, request, session
+from flask import g, has_request_context, redirect, request, session, url_for
+from flask_appbuilder import expose
 from flask_appbuilder.security.manager import AUTH_OAUTH
+from flask_appbuilder.security.views import AuthOAuthView
 from superset.security import SupersetSecurityManager
 
 E = os.environ.get
@@ -99,8 +101,30 @@ OAUTH_PROVIDERS = [{
 }]
 
 
+class QdAuthOAuthView(AuthOAuthView):
+    """/login/ goes straight to the core's provider, under the application
+    root. Superset 6.1's own login page links its provider button to
+    `/login/<provider>` without SUPERSET_APP_ROOT, which under /bi lands
+    outside the module (tools/verify/app-root-login.sh). With a sign-in
+    error to show (a flashed message), Flask-AppBuilder's page is rendered
+    instead, whose button keeps the root: redirecting again would loop."""
+
+    @expose("/login/")
+    @expose("/login/<provider>")
+    def login(self, provider=None):
+        providers = self.appbuilder.sm.oauth_providers
+        if provider is None and len(providers) == 1 and not session.get("_flashes"):
+            if not (g.user is not None and g.user.is_authenticated):
+                return redirect(url_for(".login", provider=providers[0]["name"], **request.args.to_dict()))
+        return super().login(provider)
+
+
 class QdSecurityManager(SupersetSecurityManager):
     """The username is the account id; no role claim, no entry."""
+
+    # Superset's login page would take /login/ first (QdAuthOAuthView).
+    register_superset_auth_view = False
+    authoauthview = QdAuthOAuthView
 
     def oauth_user_info(self, provider, response=None):
         claims = (response or {}).get("userinfo") or {}
